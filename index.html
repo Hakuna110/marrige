@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>婚姻适配度评估</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fade-in {
+      animation: fadeIn 0.35s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              50: '#fafafa',
+              100: '#f4f4f5',
+              200: '#e4e4e7',
+              300: '#d4d4d8',
+              400: '#a1a1aa',
+              500: '#71717a',
+              600: '#52525b',
+              700: '#3f3f46',
+              800: '#27272a',
+              900: '#18181b',
+            },
+            rose: {
+              50: '#fff1f2',
+              200: '#fecdd3',
+              900: '#881337',
+            }
+          },
+          fontFamily: {
+            sans: ['system-ui', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-zinc-50 min-h-screen text-zinc-800">
+  <div class="max-w-xl mx-auto px-4 py-6 min-h-screen flex flex-col">
+
+    <!-- 首页 -->
+    <section id="view-home" class="fade-in flex-1 flex flex-col justify-center">
+      <h1 class="text-xl font-semibold mb-1">自我评估 · 60 题</h1>
+      <p class="text-zinc-500 mb-6">婚姻适配度评估</p>
+      <p class="text-sm text-zinc-600 mb-6">通过 60 个当下状态、情景反应与底线核查，帮你区分“主观意愿”与“客观适配度”。</p>
+
+      <div class="bg-white border border-zinc-200/80 rounded-xl p-4 mb-8 text-sm text-zinc-600 flex items-center justify-between gap-4">
+        <span>请凭第一直觉作答，约需 5 分钟。</span>
+        <span class="text-xs text-zinc-400 shrink-0">支持 1–5 键盘快捷键</span>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <button id="btn-start" type="button" class="flex-1 bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] text-white font-medium py-3.5 px-6 rounded-xl transition cursor-pointer text-base">
+          开始测评
+        </button>
+        <button id="btn-resume" type="button" class="hidden bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-800 font-medium py-3.5 px-6 rounded-xl transition cursor-pointer text-base">
+          继续上次作答 (<span id="resume-count">0</span>/60)
+        </button>
+      </div>
+    </section>
+
+    <!-- 答题页 -->
+    <section id="view-quiz" class="hidden fade-in flex-1 flex flex-col">
+      <div class="flex items-center justify-between mb-5">
+        <button id="btn-back-home" type="button" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 transition flex items-center gap-1 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+          首页
+        </button>
+        <span id="quiz-progress-text" class="text-xs font-mono text-zinc-500">1 / 60</span>
+      </div>
+
+      <div class="w-full h-1 bg-zinc-200 rounded-full overflow-hidden mb-8">
+        <div id="quiz-progress-bar" class="h-full bg-zinc-900 transition-all duration-300" style="width: 1.67%"></div>
+      </div>
+
+      <div class="flex-1 flex flex-col justify-center">
+        <div class="bg-white border border-zinc-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] mb-6">
+          <div class="text-xs font-mono text-zinc-400 mb-3" id="question-number">Q01</div>
+          <h2 id="question-text" class="text-lg font-medium text-zinc-900 leading-relaxed min-h-[4.5rem]">
+            题目加载中...
+          </h2>
+          <div id="options-container" class="mt-6 space-y-2.5">
+            <!-- 选项由 JS 渲染 -->
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 pt-2">
+        <button id="btn-prev" type="button" class="px-4 py-3 rounded-xl border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium transition cursor-pointer">
+          上一题
+        </button>
+        <div id="quiz-unanswered-hint" class="text-xs text-zinc-400 text-center"></div>
+        <button id="btn-next" type="button" class="px-4 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium transition cursor-pointer">
+          下一题
+        </button>
+      </div>
+    </section>
+
+    <!-- 结果页 -->
+    <section id="view-result" class="hidden fade-in space-y-5 pb-8">
+      <div class="flex items-center justify-between">
+        <button id="btn-result-home" type="button" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 transition flex items-center gap-1 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+          返回首页
+        </button>
+        <span class="text-xs text-zinc-400">测评完成</span>
+      </div>
+
+      <div class="bg-white border border-zinc-200 rounded-2xl p-5 sm:p-6">
+        <div class="text-xs font-medium tracking-wider text-zinc-400 mb-2">结果</div>
+        <h2 id="result-category" class="text-2xl font-semibold text-zinc-900 mb-3">稳健适婚型</h2>
+        <div id="result-hard-alert" class="hidden mb-4 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-sm leading-relaxed"></div>
+        <div id="result-consistency-alert" class="hidden mb-4 px-4 py-2.5 rounded-xl bg-zinc-100 text-zinc-600 text-xs leading-relaxed"></div>
+        <p id="result-summary" class="text-sm text-zinc-700 leading-relaxed mb-4"></p>
+
+        <div class="pt-4 border-t border-zinc-100 space-y-3 text-sm text-zinc-700 leading-relaxed">
+          <div id="result-gap-line" class="hidden">
+            <span class="font-medium text-zinc-900">意愿与适配度对照：</span>
+            <span id="result-gap-text"></span>
+          </div>
+          <div>
+            <span class="font-medium text-zinc-900">对“不婚谈恋爱”的态度：</span>
+            <span id="result-dating-attitude"></span>
+          </div>
+          <div id="result-blindspot-line" class="hidden">
+            <span class="font-medium text-zinc-900">交叉盲区提示：</span>
+            <ul id="result-blindspot-list" class="mt-1.5 space-y-1.5 list-disc list-inside text-zinc-600"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-zinc-200 rounded-2xl p-5 sm:p-6">
+        <div class="text-xs font-medium tracking-wider text-zinc-400 mb-3">建议</div>
+        <div id="result-advice" class="text-sm text-zinc-700 leading-relaxed space-y-3"></div>
+      </div>
+
+      <div class="flex flex-col gap-3 pt-1">
+        <button id="btn-copy-result" type="button" class="flex-1 bg-zinc-900 hover:bg-zinc-800 text-white font-medium py-3 px-5 rounded-xl text-sm transition cursor-pointer">
+          复制测评结果
+        </button>
+        <button id="btn-restart" type="button" class="flex-1 bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-800 font-medium py-3 px-5 rounded-xl text-sm transition cursor-pointer">
+          重新测评
+        </button>
+      </div>
+      <div id="copy-toast" class="hidden text-center text-xs text-zinc-600 py-1">已复制到剪贴板</div>
+    </section>
+
+    <div class="text-center text-xs text-zinc-400 mt-6">仅供个人探索与决策参考</div>
+  </div>
+
+  <script>
+    // 示例 60 题，你后面可以自行替换成你原题
+    const questions = Array.from({ length: 60 }, (_, i) => ({
+      id: i + 1,
+      text: `第 ${i + 1} 题：婚姻相关情景问题 ${i + 1}`
+    }));
+    const optionLabels = ['非常不符合', '不太符合', '一般', '比较符合', '非常符合'];
+
+    // 本地存储 key
+    const STORAGE_KEY = 'marriage-fit-answers';
+
+    // DOM
+    const $ = (id) => document.getElementById(id);
+    const viewHome = $('view-home');
+    const viewQuiz = $('view-quiz');
+    const viewResult = $('view-result');
+
+    let currentIndex = 0;
+    let answers = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
+    // 切换页面
+    function showView(el) {
+      viewHome.classList.add('hidden');
+      viewQuiz.classList.add('hidden');
+      viewResult.classList.add('hidden');
+      el.classList.remove('hidden');
+    }
+
+    // 渲染题目
+    function renderQuestion() {
+      const q = questions[currentIndex];
+      $('question-number').textContent = `Q${String(q.id).padStart(2, '0')}`;
+      $('question-text').textContent = q.text;
+      $('quiz-progress-text').textContent = `${currentIndex + 1} / 60`;
+      $('quiz-progress-bar').style.width = `${((currentIndex + 1) / 60) * 100}%`;
+
+      const container = $('options-container');
+      container.innerHTML = '';
+      optionLabels.forEach((label, optIdx) => {
+        const val = optIdx + 1;
+        const selected = answers[q.id] === val;
+        const btn = document.createElement('button');
+        btn.className = `w-full text-left px-4 py-3 rounded-xl border transition ${
+          selected
+            ? 'bg-zinc-900 text-white border-zinc-900'
+            : 'bg-white border-zinc-200 hover:bg-zinc-50'
+        }`;
+        btn.textContent = `${val}. ${label}`;
+        btn.onclick = () => {
+          answers[q.id] = val;
+          save();
+          renderQuestion();
+        };
+        container.appendChild(btn);
+      });
+
+      $('btn-prev').disabled = currentIndex === 0;
+      $('btn-next').textContent = currentIndex === questions.length - 1 ? '提交' : '下一题';
+      $('quiz-unanswered-hint').textContent = answers[q.id] ? '' : '还未选择答案';
+    }
+
+    // 保存到本地存储
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
+      renderResumeButton();
+    }
+
+    function renderResumeButton() {
+      const done = Object.keys(answers).length;
+      $('resume-count').textContent = done;
+      $('btn-resume').classList.toggle('hidden', done === 0);
+    }
+
+    // 简单结果计算逻辑，你后续可以改成你原来的打分规则
+    function calcResult() {
+      const score = Object.values(answers).reduce((a, b) => a + Number(b), 0);
+      let category, summary, advice, datingAttitude;
+      if (score >= 220) {
+        category = '稳健适婚型';
+        summary = '你对亲密关系、婚姻责任有稳定预期，底线清晰，适合认真评估长期伴侣。';
+        datingAttitude = '更倾向以结婚为导向的恋爱';
+        advice = ['继续保持对彼此底线、家庭观念、财务规划的沟通。', '重大决定前不要仅凭情绪，多留观察期。'];
+      } else if (score >= 160) {
+        category = '谨慎观望型';
+        summary = '你不排斥婚姻，但同时有较多顾虑，不会仓促进入婚姻。';
+        datingAttitude = '可以接受不婚恋爱，同时保留结婚可能性';
+        advice = ['梳理清楚自己最不能妥协的3条底线。', '区分是“对这个人不确定”还是“对婚姻本身恐惧”。'];
+      } else {
+        category = '低意愿型';
+        summary = '当下你的状态对婚姻适配度偏低，暂时不适合推进结婚计划。';
+        datingAttitude = '更偏好不进入婚姻的亲密关系，或独处';
+        advice = ['不必强迫自己迎合“该结婚”的节奏。', '优先照顾自己的安全感与生活节奏。'];
+      }
+      return { category, summary, advice, datingAttitude };
+    }
+
+    function renderResult() {
+      const res = calcResult();
+      $('result-category').textContent = res.category;
+      $('result-summary').textContent = res.summary;
+      $('result-dating-attitude').textContent = res.datingAttitude;
+      $('result-advice').innerHTML = res.advice.map(p => `<p>${p}</p>`).join('');
+      // 其他提示栏你需要时再启用
+      $('result-hard-alert').classList.add('hidden');
+      $('result-consistency-alert').classList.add('hidden');
+      $('result-gap-line').classList.add('hidden');
+      $('result-blindspot-line').classList.add('hidden');
+      showView(viewResult);
+    }
+
+    // 复制结果
+    async function copyResult() {
+      const text = `${$('result-category').textContent}\n${$('result-summary').textContent}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        $('copy-toast').classList.remove('hidden');
+        setTimeout(() => $('copy-toast').classList.add('hidden'), 1500);
+      } catch (e) {
+        prompt('复制内容：', text);
+      }
+    }
+
+    // 绑定事件
+    $('btn-start').onclick = () => {
+      当前索引 = 0;
+      renderQuestion();
+      showView(viewQuiz);
+    };
+    $('btn-resume').onclick = () => {
+      const firstUnanswered = questions.findIndex(q => answers[q.id] === undefined);
+      currentIndex = firstUnanswered === -1 ? questions.length - 1 : firstUnanswered;
+      renderQuestion();
+      showView(viewQuiz);
+    };
+    $('btn-back-home').onclick = () => showView(viewHome);
+    $('btn-prev').onclick = () => {
+      if (currentIndex > 0) {
+        currentIndex--;
+        renderQuestion();
+      }
+    };
+    $('btn-next').onclick = () => {
+      if (!answers[questions[currentIndex].id]) {
+        $("测验未回答提示").文本内容 = '请先选择答案';
+        返回;
+      }
+      if (currentIndex === questions.length - 1) {
+        renderResult();
+      } else {
+        currentIndex++;
+        renderQuestion();
+      }
+    };
+    $('btn-result-home').onclick = () => showView(viewHome);
+    $('btn-copy-result').onclick = copyResult;
+    $('btn-restart').onclick = () => {
+      answers = {};
+      localStorage.removeItem(STORAGE_KEY);
+      save();
+      showView(viewHome);
+    };
+
+    // 键盘快捷键 1~5
+    document.addEventListener('keydown', (e) => {
+      if (viewQuiz.classList.contains('hidden')) return;
+      const num = Number(e.key);
+      if (num >= 1 && num <= 5) {
+        answers[questions[currentIndex].id] = num;
+        save();
+        renderQuestion();
+      }
+    });
+
+    renderResumeButton();
+    showView(viewHome);
+  </script>
+</body>
+</html>
